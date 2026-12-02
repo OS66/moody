@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moody</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Moody">
+<meta name="theme-color" content="#8b2f63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%238b2f63'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%23fff' stroke-width='6'/%3E%3Ccircle cx='32' cy='16' r='5' fill='%23f6dfeb'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, tender, private diary — no judgement, quick taps
+   IDEA: a pocket cycle diary; each day a coloured tile like a mood calendar
+   PICTURE: big five-face mood scale on top of the day; month of coloured tiles
+   COLOUR and TYPE: plum ink on warm blush, mood scale blue→green; Nunito
+   LAYOUT: one column, sticky bottom tabs, 44px chips */
+:root{color-scheme:light dark;
+--bg:light-dark(#f8f1f3,#1c1519);--card:light-dark(#fff,#281e24);--ink:light-dark(#2b1d26,#f3e8ee);
+--mute:light-dark(#7d6873,#b59fab);--line:light-dark(#ecdde4,#3a2c34);--acc:light-dark(#8b2f63,#e48bbd);
+--accs:light-dark(#f6dfeb,#4a2a3c);--per:#d6455d;
+--m1:#5866b0;--m2:#9a86cf;--m3:#c7b29b;--m4:#5fc29b;--m5:#2f9a63}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+main{max-width:560px;margin:0 auto;padding:16px 16px 24px}
+h1{font-size:30px;line-height:1.1;margin:4px 0 2px;font-weight:800}
+h2{font-size:18px;margin:0 0 10px;font-weight:800}
+.sub{color:var(--mute);font-size:14px;margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:14px 0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nav{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;cursor:pointer}
+.nav:disabled{opacity:.3}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.moods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.mood{border:0;background:none;padding:4px 0;cursor:pointer;color:var(--mute);font:inherit;font-size:12px;display:grid;justify-items:center;gap:4px;border-radius:14px}
+.mood svg{width:100%;max-width:58px;aspect-ratio:1;transition:transform .15s}
+.mood[aria-pressed=true]{color:var(--ink);font-weight:800;background:var(--accs)}
+.mood[aria-pressed=true] svg{transform:scale(1.08)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.grp{font-size:13px;color:var(--mute);margin:12px 0 6px;font-weight:700}
+.cyc{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cd{font-size:40px;font-weight:800;line-height:1;min-width:2ch;text-align:center}
+.step{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:22px;cursor:pointer}
+.tag{font-size:13px;color:var(--mute)}
+.link{background:none;border:0;color:var(--acc);font:inherit;font-weight:700;cursor:pointer;padding:8px 0;min-height:44px}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.sw{width:56px;height:32px;border-radius:99px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-pressed=true]{background:var(--per)}.sw[aria-pressed=true]::after{left:28px}
+textarea{width:100%;min-height:84px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;padding:12px;resize:vertical}
+.saved{font-size:13px;color:var(--mute);text-align:right;min-height:20px;margin-top:6px}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding:6px max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-bottom))}
+.tab{border:0;background:none;color:var(--mute);font:inherit;font-size:14px;font-weight:700;min-height:52px;border-radius:14px;cursor:pointer}
+.tab[aria-selected=true]{color:var(--acc);background:var(--accs)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.wd{font-size:12px;color:var(--mute);text-align:center;font-weight:700}
+.day{aspect-ratio:1;border-radius:10px;border:0;background:var(--line);color:var(--ink);font:inherit;font-size:13px;font-weight:800;position:relative;cursor:pointer;padding:0}
+.day small{position:absolute;bottom:2px;right:4px;font-size:10px;font-weight:700;opacity:.8}
+.day.on{color:#fff}.day.fut{opacity:.45;cursor:default}
+.day.pred{box-shadow:inset 0 0 0 2px var(--per);background:transparent}
+.day i{position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--per);border:1.5px solid #fff}
+.day.today{outline:2px solid var(--ink);outline-offset:1px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mute);margin-top:12px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend b{width:12px;height:12px;border-radius:4px;display:inline-block}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kpi{background:var(--bg);border-radius:14px;padding:10px;text-align:center}
+.kpi strong{display:block;font-size:clamp(22px,7vw,30px);line-height:1.1}
+.kpi span{font-size:12px;color:var(--mute)}
+.row{display:grid;grid-template-columns:8.5em minmax(0,1fr) 2.5em;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden}.bar div{height:100%;background:var(--acc);border-radius:6px}
+.row em{font-style:normal;text-align:right;color:var(--mute)}
+.empty{color:var(--mute);font-size:14px}
+details summary{cursor:pointer;color:var(--acc);font-weight:700;min-height:44px;display:flex;align-items:center}
+.hide{display:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <section id="v-day">
+    <div class="top">
+      <button class="nav" id="prev" aria-label="Poprzedni dzień">‹</button>
+      <div style="text-align:center"><h1 id="dTitle">Dziś</h1><p class="sub" id="dSub"></p></div>
+      <button class="nav" id="next" aria-label="Następny dzień">›</button>
+    </div>
+    <div class="card"><h2>Jak się czujesz?</h2><div class="moods" id="moods"></div></div>
+    <div class="card">
+      <h2>Dzień cyklu</h2>
+      <div class="cyc">
+        <button class="step" id="cdMinus" aria-label="Mniej">−</button>
+        <div class="cd" id="cdVal">–</div>
+        <button class="step" id="cdPlus" aria-label="Więcej">+</button>
+        <div><div class="tag" id="cdTag"></div><button class="link hide" id="cdAuto">Licz automatycznie</button></div>
+      </div>
+      <p class="sub" id="cdNext" style="margin-top:6px"></p>
+      <div class="toggle"><div><strong>Okres dziś</strong><div class="tag">Pierwszy dzień okresu = 1. dzień cyklu</div></div><button class="sw" id="per" aria-pressed="false" aria-label="Okres dziś"></button></div>
+    </div>
+    <div class="card"><h2>Stan</h2><div id="states"></div></div>
+    <div class="card"><h2>Co wpłynęło na samopoczucie?</h2><div class="chips" id="factors"></div></div>
+    <div class="card"><h2>Komentarz</h2><textarea id="note" placeholder="Kilka słów o dniu…"></textarea><div class="saved" id="saved"></div></div>
+  </section>
+
+  <section id="v-cal" class="hide">
+    <div class="top">
+      <button class="nav" id="mPrev" aria-label="Poprzedni miesiąc">‹</button>
+      <h1 id="mTitle" style="font-size:26px"></h1>
+      <button class="nav" id="mNext" aria-label="Następny miesiąc">›</button>
+    </div>
+    <div class="card"><div class="cal" id="cal"></div>
+      <div class="legend" id="legend"></div>
+      <p class="sub" style="margin-top:10px">Dotknij dnia, aby go uzupełnić lub poprawić.</p>
+    </div>
+  </section>
+
+  <section id="v-stat" class="hide">
+    <h1>Statystyki</h1>
+    <div class="chips" style="margin-top:10px"><button class="chip" data-r="30" aria-pressed="true">30 dni</button><button class="chip" data-r="90" aria-pressed="false">90 dni</button><button class="chip" data-r="all" aria-pressed="false">Wszystko</button></div>
+    <div id="stats"></div>
+    <div class="card">
+      <details><summary>Kopia zapasowa</summary>
+        <p class="sub">Skopiuj dane i zachowaj je w notatkach. Aby przywrócić, wklej je poniżej.</p>
+        <button class="chip" id="bCopy">Kopiuj dane</button>
+        <textarea id="bIn" placeholder="Wklej kopię tutaj" style="margin-top:10px"></textarea>
+        <button class="chip" id="bLoad" style="margin-top:8px">Przywróć z kopii</button>
+        <p class="sub" id="bMsg"></p>
+      </details>
+    </div>
+  </section>
+</main>
+<nav class="tabs" role="tablist">
+  <button class="tab" role="tab" data-v="day" aria-selected="true">Dzień</button>
+  <button class="tab" role="tab" data-v="cal" aria-selected="false">Kalendarz</button>
+  <button class="tab" role="tab" data-v="stat" aria-selected="false">Statystyki</button>
+</nav>
+<script>
+{
+const MOODS=['Bardzo źle','Źle','Tak sobie','Dobrze','Super'];
+const STATES={'Emocje':['Płaczliwość','Smutek','Drażliwość','Złość','Niepokój','Wrażliwość','Spokój','Radość'],
+ 'Ciało':['Zmęczenie','Dużo energii','Ból głowy','Skurcze','Wzdęcia','Tkliwość piersi','Ochota na słodkie','Bezsenność']};
+const FACTORS=['Mało snu','Dobry sen','Stres w pracy','Dzieci / rodzina','Kłótnia','Hormony / cykl','Pogoda','Jedzenie / cukier','Kawa','Alkohol','Trening','Brak ruchu','Spacer','Czas dla siebie','Social media','Choroba'];
+const MON=['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'];
+const MONG=['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'];
+const WD=['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota'];
+const LS='mojCykl.v1';
+/* === Tabela Google: wklej tu adres wdrożonego Apps Script (kończy się na /exec) === */
+const SHEET_URL='https://script.google.com/macros/s/AKfycbwh-p5scJ3HpG9lAj4ovf_HjtzPBtIpvKM_utZonap-z6REFsdGFu5RjTOMj4TcMdWQ/exec';
+const SHEET_KEY='cykl-2026';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parse=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
+const add=(k,n)=>{const d=parse(k);d.setDate(d.getDate()+n);return key(d)};
+const diff=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const TODAY=key(new Date());
+const dn=n=>n+(n===1?' dzień':' dni');const pl=x=>x.toFixed(1).replace('.',',');
+let days={};try{days=JSON.parse(localStorage.getItem(LS)||'{}')||{}}catch(e){}
+let cur=TODAY,month=TODAY.slice(0,7),range='30',db=null,col=null;
+
+function face(i){const c=`var(--m${i+1})`;const m=['M19 44q13-10 26 0','M20 43q12-5 24 0','M21 41h22','M20 38q12 8 24 0','M18 36q14 14 28 0'][i];
+ return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="${c}"/><circle cx="32" cy="32" r="30" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="3"/><circle cx="23" cy="26" r="3.5" fill="#fff"/><circle cx="41" cy="26" r="3.5" fill="#fff"/><path d="${m}" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`}
+
+const get=k=>days[k]||{};
+const isPer=k=>!!get(k).p;
+const isStart=k=>isPer(k)&&!isPer(add(k,-1));
+function starts(){return Object.keys(days).filter(isStart).sort()}
+function cycleDay(k){for(let i=0;i<=70;i++){const a=add(k,-i),e=get(a);if(typeof e.cd==='number')return{v:e.cd+i,auto:i>0};if(isStart(a))return{v:1+i,auto:true}}return null}
+function avgLen(){const s=starts(),l=[];for(let i=1;i<s.length;i++){const d=diff(s[i-1],s[i]);if(d>=18&&d<=45)l.push(d)}const r=l.slice(-6);return r.length?Math.round(r.reduce((a,b)=>a+b,0)/r.length):28}
+function nextStart(){const s=starts();if(!s.length)return null;let n=add(s[s.length-1],avgLen());while(n<TODAY)n=add(n,avgLen());return n}
+function predicted(k){if(k<=TODAY)return false;const n=nextStart();if(!n)return false;const d=diff(n,k);return d>=0&&d<5}
+
+function store(){try{localStorage.setItem(LS,JSON.stringify(days))}catch(e){}}
+let timers={};
+function save(k){const e=days[k];if(e&&!e.m&&!(e.s||[]).length&&!(e.f||[]).length&&!e.p&&typeof e.cd!=='number'&&!e.n)delete days[k];
+ store();queueSheet();$('saved').textContent='Zapisano';clearTimeout(timers[k]);
+ timers[k]=setTimeout(async()=>{if(!col)return;const ref=col.doc('d'+k);try{days[k]?await ref.set({...days[k],date:k}):await ref.delete()}catch(err){$('saved').textContent='Zapisano na tym telefonie'}},700)}
+function edit(fn){const e={...get(cur)};fn(e);days[cur]=e;save(cur);renderDay()}
+
+function renderDay(){const d=parse(cur),e=get(cur);
+ $('dTitle').textContent=cur===TODAY?'Dziś':cur===add(TODAY,-1)?'Wczoraj':d.getDate()+' '+MONG[d.getMonth()];
+ $('dSub').textContent=WD[d.getDay()]+', '+d.getDate()+' '+MONG[d.getMonth()]+' '+d.getFullYear();
+ $('next').disabled=cur>=TODAY;
+ $('moods').innerHTML=MOODS.map((m,i)=>`<button class="mood" data-m="${i+1}" aria-pressed="${e.m===i+1}">${face(i)}${m}</button>`).join('');
+ const c=cycleDay(cur);$('cdVal').textContent=c?c.v:'–';
+ $('cdTag').textContent=c?(c.auto?'Policzone automatycznie':'Ustawione ręcznie'):'Zaznacz okres albo ustaw dzień';
+ $('cdAuto').classList.toggle('hide',typeof e.cd!=='number');
+ const n=nextStart();$('cdNext').textContent=n?`Następny okres około ${parse(n).getDate()} ${MONG[parse(n).getMonth()]} (średni cykl ${avgLen()} dni)`:'';
+ $('per').setAttribute('aria-pressed',!!e.p);
+ $('states').innerHTML=Object.entries(STATES).map(([g,l])=>`<div class="grp">${g}</div><div class="chips">${l.map(s=>`<button class="chip" data-s="${s}" aria-pressed="${(e.s||[]).includes(s)}">${s}</button>`).join('')}</div>`).join('');
+ $('factors').innerHTML=FACTORS.map(f=>`<button class="chip" data-f="${f}" aria-pressed="${(e.f||[]).includes(f)}">${f}</button>`).join('');
+ if(document.activeElement!==$('note'))$('note').value=e.n||'';}
+
+function renderCal(){const[y,m]=month.split('-').map(Number);$('mTitle').textContent=MON[m-1]+' '+y;
+ const first=new Date(y,m-1,1),off=(first.getDay()+6)%7,n=new Date(y,m,0).getDate();
+ let h=['Pn','Wt','Śr','Cz','Pt','Sb','Nd'].map(w=>`<div class="wd">${w}</div>`).join('')+'<div></div>'.repeat(off);
+ for(let i=1;i<=n;i++){const k=key(new Date(y,m-1,i)),e=get(k),fut=k>TODAY,c=!fut&&cycleDay(k),pr=predicted(k);
+  const st=e.m?`style="background:var(--m${e.m})"`:'';
+  h+=`<button class="day${e.m?' on':''}${fut?' fut':''}${pr&&!e.m?' pred':''}${k===TODAY?' today':''}" data-k="${k}" ${st} ${fut?'disabled':''} aria-label="${i}">${i}${e.p?'<i></i>':''}${c?`<small>${c.v}</small>`:''}</button>`}
+ $('cal').innerHTML=h;$('mNext').disabled=month>=TODAY.slice(0,7);
+ $('legend').innerHTML=MOODS.map((t,i)=>`<span><b style="background:var(--m${i+1})"></b>${t}</span>`).join('')+'<span><b style="background:var(--per);border-radius:50%"></b>Okres</span><span><b style="box-shadow:inset 0 0 0 2px var(--per)"></b>Prognoza</span><span>Mała liczba = dzień cyklu</span>';}
+
+function rows(obj,total){const e=Object.entries(obj).sort((a,b)=>b[1]-a[1]).slice(0,8);if(!e.length)return '<p class="empty">Brak danych.</p>';
+ const mx=e[0][1];return e.map(([k,v])=>`<div class="row"><span>${esc(k)}</span><div class="bar"><div style="width:${v/mx*100}%"></div></div><em>${v}</em></div>`).join('')}
+function renderStats(){const keys=Object.keys(days).filter(k=>k<=TODAY&&(range==='all'||diff(k,TODAY)<+range)).sort();
+ const logged=keys.filter(k=>days[k].m||(days[k].s||[]).length);const moods=logged.map(k=>days[k].m).filter(Boolean);
+ const avg=moods.length?(moods.reduce((a,b)=>a+b,0)/moods.length):0;
+ const sc={},fc={},tf={};keys.forEach(k=>{const e=days[k];(e.s||[]).forEach(s=>sc[s]=(sc[s]||0)+1);(e.f||[]).forEach(f=>fc[f]=(fc[f]||0)+1);if((e.s||[]).includes('Płaczliwość'))(e.f||[]).forEach(f=>tf[f]=(tf[f]||0)+1)});
+ const ph=[['Okres (1–5)',1,5],['Po okresie (6–13)',6,13],['Owulacja (14–16)',14,16],['Przed okresem (17+)',17,99]];
+ const phr=ph.map(([n,a,b])=>{const ks=keys.filter(k=>{const c=cycleDay(k);return c&&c.v>=a&&c.v<=b&&days[k].m});const cr=ks.filter(k=>(days[k].s||[]).includes('Płaczliwość')).length;
+  const am=ks.length?ks.reduce((s,k)=>s+days[k].m,0)/ks.length:0;return `<div class="row"><span>${n}</span><div class="bar"><div style="width:${ks.length?cr/ks.length*100:0}%;background:var(--m2)"></div></div><em>${ks.length?Math.round(cr/ks.length*100)+'%':'–'}</em></div><p class="tag" style="margin:-2px 0 8px">${ks.length?`Śr. nastrój ${pl(am)} · ${dn(ks.length)}`:'Brak dni w tej fazie'}</p>`}).join('');
+ const s=starts(),lens=[];for(let i=1;i<s.length;i++)lens.push(diff(s[i-1],s[i]));
+ $('stats').innerHTML=`<div class="card"><div class="kpis"><div class="kpi"><strong>${logged.length}</strong><span>zapisanych dni</span></div><div class="kpi"><strong>${avg?pl(avg):'–'}</strong><span>śr. nastrój (1–5)</span></div><div class="kpi"><strong>${s.length>1?avgLen():'–'}</strong><span>śr. długość cyklu</span></div></div></div>
+ <div class="card"><h2>Płaczliwość w fazach cyklu</h2><p class="tag" style="margin:0 0 8px">Odsetek dni z płaczliwością w każdej fazie</p>${phr}</div>
+ <div class="card"><h2>Najczęstsze stany</h2>${rows(sc)}</div>
+ <div class="card"><h2>Co najczęściej wpływało na samopoczucie</h2>${rows(fc)}</div>
+ <div class="card"><h2>Co towarzyszyło płaczliwości</h2>${rows(tf)}</div>
+ <div class="card"><h2>Długości cykli</h2>${lens.length?`<p style="margin:0">${lens.slice(-8).map(dn).join(' · ')}</p>`:'<p class="empty">Zaznacz okres w co najmniej dwóch cyklach.</p>'}</div>`;}
+
+function show(v){['day','cal','stat'].forEach(x=>$('v-'+x).classList.toggle('hide',x!==v));document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===v));
+ if(v==='day')renderDay();if(v==='cal')renderCal();if(v==='stat')renderStats();scrollTo(0,0)}
+
+document.addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;
+ if(t.dataset.m)edit(e=>e.m=e.m===+t.dataset.m?0:+t.dataset.m);
+ else if(t.dataset.s)edit(e=>{const a=new Set(e.s||[]);a.has(t.dataset.s)?a.delete(t.dataset.s):a.add(t.dataset.s);e.s=[...a]});
+ else if(t.dataset.f)edit(e=>{const a=new Set(e.f||[]);a.has(t.dataset.f)?a.delete(t.dataset.f):a.add(t.dataset.f);e.f=[...a]});
+ else if(t.dataset.v)show(t.dataset.v);
+ else if(t.dataset.k){cur=t.dataset.k;show('day')}
+ else if(t.dataset.r){range=t.dataset.r;document.querySelectorAll('[data-r]').forEach(b=>b.setAttribute('aria-pressed',b===t));renderStats()}});
+$('prev').onclick=()=>{cur=add(cur,-1);renderDay()};
+$('next').onclick=()=>{if(cur<TODAY){cur=add(cur,1);renderDay()}};
+$('per').onclick=()=>edit(e=>{e.p=!e.p});
+$('cdPlus').onclick=()=>{const c=cycleDay(cur);edit(e=>e.cd=Math.min(60,(c?c.v:0)+1))};
+$('cdMinus').onclick=()=>{const c=cycleDay(cur);edit(e=>e.cd=Math.max(1,(c?c.v:2)-1))};
+$('cdAuto').onclick=()=>edit(e=>{delete e.cd});
+let nt;$('note').addEventListener('input',()=>{clearTimeout(nt);nt=setTimeout(()=>{const v=$('note').value;const e={...get(cur),n:v};days[cur]=e;save(cur)},500)});
+$('mPrev').onclick=()=>{const[y,m]=month.split('-').map(Number);month=key(new Date(y,m-2,1)).slice(0,7);renderCal()};
+$('mNext').onclick=()=>{const[y,m]=month.split('-').map(Number);month=key(new Date(y,m,1)).slice(0,7);renderCal()};
+$('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(days));$('bMsg').textContent='Skopiowano.'}catch(e){$('bIn').value=JSON.stringify(days);$('bMsg').textContent='Zaznacz tekst powyżej i skopiuj ręcznie.'}};
+$('bLoad').onclick=()=>{try{const o=JSON.parse($('bIn').value);if(typeof o!=='object'||!o)throw 0;Object.keys(o).forEach(k=>{if(/^\d{4}-\d\d-\d\d$/.test(k)){days[k]=o[k];save(k)}});$('bMsg').textContent='Przywrócono.';renderStats()}catch(e){$('bMsg').textContent='Nie udało się odczytać kopii.'}};
+
+/* wysyłka do tabeli: całość po cichu; bez internetu czeka do następnego otwarcia */
+let st,sending=false;
+function sheetOn(){return /^https:\/\/script\.google\.com\//.test(SHEET_URL)}
+function queueSheet(){if(!sheetOn())return;try{localStorage.setItem(LS+'.pending','1')}catch(e){}clearTimeout(st);st=setTimeout(flushSheet,2000)}
+function flushSheet(){if(!sheetOn()||sending)return;let p=null;try{p=localStorage.getItem(LS+'.pending')}catch(e){}if(!p)return;sending=true;
+ const rows=Object.keys(days).filter(k=>k<=TODAY).sort().map(k=>{const e=days[k],c=cycleDay(k);return[k,c?c.v:'',!!e.p,e.m||'',e.m?MOODS[e.m-1]:'',(e.s||[]).join(', '),(e.f||[]).join(', '),(e.s||[]).includes('Płaczliwość'),e.n||'']});
+ fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:SHEET_KEY,rows})})
+  .then(()=>{try{localStorage.removeItem(LS+'.pending')}catch(e){}sending=false}).catch(()=>{sending=false})}
+window.addEventListener('online',flushSheet);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushSheet()});
+
+renderDay();flushSheet();
+
+(async()=>{try{if(!window.claude)return;const user=await claude.use('user');db=await claude.use('db');if(!db||!user)return;const id=await user.id();if(!id)return;
+ col=db.collection('data/users/'+id);let first=true;
+ col.onSnapshot(snap=>{if(first&&!snap.metadata.fromCache){first=false;if(snap.empty&&Object.keys(days).length){Object.keys(days).forEach(k=>col.doc('d'+k).set({...days[k],date:k}).catch(()=>{}));return}}
+  const remote={};snap.docs.forEach(d=>{const v=d.data();if(v&&typeof v.date==='string'){const{date,...r}=v;remote[date]=r}});
+  if(!snap.empty||!first){days={...days,...remote};store();
+   if(!$('v-day').classList.contains('hide'))renderDay();if(!$('v-cal').classList.contains('hide'))renderCal();if(!$('v-stat').classList.contains('hide'))renderStats()}},()=>{col=null});
+}catch(e){col=null}})();
+}
+</script>
+</body>
+</html>
