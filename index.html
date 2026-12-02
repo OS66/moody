@@ -176,10 +176,10 @@ function predicted(k){if(k<=TODAY)return false;const n=nextStart();if(!n)return 
 
 function store(){try{localStorage.setItem(LS,JSON.stringify(days))}catch(e){}}
 let timers={};
-function save(k){const e=days[k];if(e&&!e.m&&!(e.s||[]).length&&!(e.f||[]).length&&!e.p&&typeof e.cd!=='number'&&!e.n)delete days[k];
+function save(k){const e=days[k];if(e&&!e.m&&!(e.s||[]).length&&!(e.f||[]).length&&!e.p&&typeof e.cd!=='number'&&!e.n){delete days[k];markDel(k)}else unDel(k);
  store();queueSheet();$('saved').textContent='Zapisano';clearTimeout(timers[k]);
  timers[k]=setTimeout(async()=>{if(!col)return;const ref=col.doc('d'+k);try{days[k]?await ref.set({...days[k],date:k}):await ref.delete()}catch(err){$('saved').textContent='Zapisano na tym telefonie'}},700)}
-function edit(fn){const e={...get(cur)};fn(e);days[cur]=e;save(cur);renderDay()}
+function edit(fn){const e={...get(cur)};fn(e);e.t=Date.now();days[cur]=e;save(cur);renderDay()}
 
 function renderDay(){const d=parse(cur),e=get(cur);
  $('dTitle').textContent=cur===TODAY?'Dziś':cur===add(TODAY,-1)?'Wczoraj':d.getDate()+' '+MONG[d.getMonth()];
@@ -231,30 +231,51 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t
  else if(t.dataset.v)show(t.dataset.v);
  else if(t.dataset.k){cur=t.dataset.k;show('day')}
  else if(t.dataset.r){range=t.dataset.r;document.querySelectorAll('[data-r]').forEach(b=>b.setAttribute('aria-pressed',b===t));renderStats()}});
-$('prev').onclick=()=>{cur=add(cur,-1);renderDay()};
-$('next').onclick=()=>{if(cur<TODAY){cur=add(cur,1);renderDay()}};
+$('prev').onclick=()=>{$('note').blur();cur=add(cur,-1);renderDay()};
+$('next').onclick=()=>{$('note').blur();if(cur<TODAY){cur=add(cur,1);renderDay()}};
 $('per').onclick=()=>edit(e=>{e.p=!e.p});
 $('cdPlus').onclick=()=>{const c=cycleDay(cur);edit(e=>e.cd=Math.min(60,(c?c.v:0)+1))};
 $('cdMinus').onclick=()=>{const c=cycleDay(cur);edit(e=>e.cd=Math.max(1,(c?c.v:2)-1))};
 $('cdAuto').onclick=()=>edit(e=>{delete e.cd});
-let nt;$('note').addEventListener('input',()=>{clearTimeout(nt);nt=setTimeout(()=>{const v=$('note').value;const e={...get(cur),n:v};days[cur]=e;save(cur)},500)});
+let nt;$('note').addEventListener('input',()=>{clearTimeout(nt);const k=cur,v0=()=>$('note').value;nt=setTimeout(()=>{if(k!==cur)return;const e={...get(k),n:v0(),t:Date.now()};days[k]=e;save(k)},500)});
+$('note').addEventListener('blur',()=>{clearTimeout(nt);const v=$('note').value;if((get(cur).n||'')!==v){days[cur]={...get(cur),n:v,t:Date.now()};save(cur)}});
 $('mPrev').onclick=()=>{const[y,m]=month.split('-').map(Number);month=key(new Date(y,m-2,1)).slice(0,7);renderCal()};
 $('mNext').onclick=()=>{const[y,m]=month.split('-').map(Number);month=key(new Date(y,m,1)).slice(0,7);renderCal()};
 $('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(days));$('bMsg').textContent='Skopiowano.'}catch(e){$('bIn').value=JSON.stringify(days);$('bMsg').textContent='Zaznacz tekst powyżej i skopiuj ręcznie.'}};
 $('bLoad').onclick=()=>{try{const o=JSON.parse($('bIn').value);if(typeof o!=='object'||!o)throw 0;Object.keys(o).forEach(k=>{if(/^\d{4}-\d\d-\d\d$/.test(k)){days[k]=o[k];save(k)}});$('bMsg').textContent='Przywrócono.';renderStats()}catch(e){$('bMsg').textContent='Nie udało się odczytać kopii.'}};
 
-/* wysyłka do tabeli: całość po cichu; bez internetu czeka do następnego otwarcia */
-let st,sending=false;
+/* synchronizacja z tabelą: wysyłka zmian + pobieranie przy otwarciu, żeby dane były takie same na każdym urządzeniu */
+let st,sending=false,pulled=false;
+const PK=LS+'.pending',DK=LS+'.del';
 function sheetOn(){return /^https:\/\/script\.google\.com\//.test(SHEET_URL)}
-function queueSheet(){if(!sheetOn())return;try{localStorage.setItem(LS+'.pending','1')}catch(e){}clearTimeout(st);st=setTimeout(flushSheet,2000)}
-function flushSheet(){if(!sheetOn()||sending)return;let p=null;try{p=localStorage.getItem(LS+'.pending')}catch(e){}if(!p)return;sending=true;
- const rows=Object.keys(days).filter(k=>k<=TODAY).sort().map(k=>{const e=days[k],c=cycleDay(k);return[k,c?c.v:'',!!e.p,e.m||'',e.m?MOODS[e.m-1]:'',(e.s||[]).join(', '),(e.f||[]).join(', '),(e.s||[]).includes('Płaczliwość'),e.n||'']});
- fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:SHEET_KEY,rows})})
-  .then(()=>{try{localStorage.removeItem(LS+'.pending')}catch(e){}sending=false}).catch(()=>{sending=false})}
-window.addEventListener('online',flushSheet);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushSheet()});
+function getDel(){try{return JSON.parse(localStorage.getItem(DK)||'[]')}catch(e){return[]}}
+function setDel(a){try{localStorage.setItem(DK,JSON.stringify(a))}catch(e){}}
+function markDel(k){const a=getDel();if(!a.includes(k)){a.push(k);setDel(a)}}
+function unDel(k){const a=getDel();if(a.includes(k))setDel(a.filter(x=>x!==k))}
+function queueSheet(){if(!sheetOn())return;try{localStorage.setItem(PK,'1')}catch(e){}clearTimeout(st);st=setTimeout(flushSheet,2000)}
+function flushSheet(){if(!sheetOn()||sending||!pulled)return;let p=null;try{p=localStorage.getItem(PK)}catch(e){}if(!p)return;sending=true;
+ const del=getDel();
+ const rows=Object.keys(days).filter(k=>k<=TODAY).sort().map(k=>{const e=days[k],c=cycleDay(k);return[k,c?c.v:'',!!e.p,e.m||'',e.m?MOODS[e.m-1]:'',(e.s||[]).join(', '),(e.f||[]).join(', '),(e.s||[]).includes('Płaczliwość'),e.n||'',typeof e.cd==='number',e.t||0]});
+ fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:SHEET_KEY,rows,del})})
+  .then(()=>{try{localStorage.removeItem(PK)}catch(e){}setDel(getDel().filter(x=>!del.includes(x)));sending=false}).catch(()=>{sending=false})}
+const split=x=>String(x||'').split(',').map(v=>v.trim()).filter(Boolean);
+function pullSheet(){if(!sheetOn()){pulled=true;return}
+ fetch(SHEET_URL+'?key='+encodeURIComponent(SHEET_KEY)+'&_='+Date.now()).then(r=>r.json()).then(j=>{
+  const del=getDel();let ch=false;
+  (j.rows||[]).forEach(r=>{const k=String(r[0]);if(!/^\d{4}-\d\d-\d\d$/.test(k)||del.includes(k))return;const t=Number(r[10])||0,loc=days[k];
+   const e={m:Number(r[3])||0,s:split(r[5]),f:split(r[6]),p:!!r[2],n:String(r[8]||''),t};if(r[9]&&r[1]!=='')e.cd=Number(r[1]);
+   if(!loc||(loc.t||0)<t){days[k]=e;ch=true}
+   else if(!loc.t&&!t){/* stare wpisy bez znacznika czasu: łączymy, nic nie ginie */
+    const u=(a,b)=>[...new Set([...(a||[]),...(b||[])])];
+    const m={...loc,m:loc.m||e.m,s:u(loc.s,e.s),f:u(loc.f,e.f),p:loc.p||e.p,n:(loc.n||'').length>=e.n.length?(loc.n||''):e.n,t:Date.now()};
+    if(typeof loc.cd!=='number'&&typeof e.cd==='number')m.cd=e.cd;
+    days[k]=m;ch=true;try{localStorage.setItem(PK,'1')}catch(x){}}});
+  if(ch){store();const v=document.querySelector('.tab[aria-selected=true]').dataset.v;v==='day'?renderDay():v==='cal'?renderCal():renderStats()}
+  pulled=true;flushSheet()}).catch(()=>{})}
+window.addEventListener('online',()=>{pulled?flushSheet():pullSheet()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){$('note').blur();flushSheet()}else pullSheet()});
 
-renderDay();flushSheet();
+renderDay();pullSheet();
 
 (async()=>{try{if(!window.claude)return;const user=await claude.use('user');db=await claude.use('db');if(!db||!user)return;const id=await user.id();if(!id)return;
  col=db.collection('data/users/'+id);let first=true;
